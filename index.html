@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drug Interaction AI Advisor</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK (v8 compatible with your code) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-pills"></i>
+                <h1>DrugAI Advisor</h1>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn" onclick="showHistory()"><i class="fas fa-history"></i> History</button>
+                <button class="nav-btn" onclick="showProfile()"><i class="fas fa-user"></i> Profile</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <div class="container app-grid">
+            <!-- Left Column: Drug Input & Interactions -->
+            <div class="input-section">
+                <div class="card">
+                    <h2><i class="fas fa-prescription-bottle"></i> Add Medications</h2>
+                    <div class="drug-input-container">
+                        <div class="input-group">
+                            <input type="text" id="drugInput" class="drug-input" placeholder="Enter drug name (e.g., Aspirin)" onkeypress="handleDrugInputKeypress(event)">
+                            <button onclick="addDrug()" class="add-btn"><i class="fas fa-plus"></i> Add</button>
+                        </div>
+                        <div id="drugList" class="drug-list"></div>
+                        <button id="checkBtn" onclick="checkInteractions()" class="check-btn primary-btn" disabled>
+                            <i class="fas fa-search"></i> Check Interactions
+                        </button>
+                    </div>
+                </div>
+
+                <div id="interactionsCard" class="card" style="display: none;">
+                    <h2><i class="fas fa-exclamation-triangle"></i> Interaction Results</h2>
+                    <div id="interactionsList"></div>
+                </div>
+            </div>
+
+            <!-- Middle Column: AI Chat -->
+            <div class="chat-card card">
+                <div class="chat-header">
+                    <h3><i class="fas fa-robot"></i> AI Assistant</h3>
+                    <div class="chat-status">
+                        <span class="status-dot"></span> Online
+                    </div>
+                </div>
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message ai-message">
+                        <div class="message-content"><p>Hello! I'm your Drug Interaction AI Assistant. You can ask me questions about drug interactions, side effects, dosage information, or any medication-related concerns. How can I help you today?</p></div>
+                        <span class="message-time">Just now</span>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" id="chatInput" class="drug-input" placeholder="Ask about medications..." onkeypress="handleChatInputKeypress(event)">
+                    <button onclick="sendMessage()" class="send-btn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <!-- Right Column: Quick Actions & Common Drugs -->
+            <div class="quick-actions">
+                <div class="card">
+                    <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+                    <div class="action-buttons">
+                        <button onclick="clearAll()" class="action-btn danger"><i class="fas fa-trash-alt"></i> Clear All</button>
+                        <button onclick="exportResults()" class="action-btn"><i class="fas fa-file-export"></i> Export Report</button>
+                        <button onclick="saveToHistory()" class="action-btn"><i class="fas fa-save"></i> Save to History</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-capsules"></i> Common Drugs</h3>
+                    <div class="common-drugs">
+                        <button onclick="addCommonDrug('Aspirin')" class="common-drug-btn">Aspirin</button>
+                        <button onclick="addCommonDrug('Ibuprofen')" class="common-drug-btn">Ibuprofen</button>
+                        <button onclick="addCommonDrug('Acetaminophen')" class="common-drug-btn">Acetaminophen</button>
+                        <button onclick="addCommonDrug('Lisinopril')" class="common-drug-btn">Lisinopril</button>
+                        <button onclick="addCommonDrug('Metformin')" class="common-drug-btn">Metformin</button>
+                        <button onclick="addCommonDrug('Atorvastatin')" class="common-drug-btn">Atorvastatin</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Disclaimer Modal -->
+    <div id="disclaimerModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-shield-alt"></i> Medical Disclaimer</h3>
+                <button class="close-btn" onclick="closeDisclaimer()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>This application provides general information about potential drug interactions and is <strong>not a substitute for professional medical advice</strong>.</p>
+                <ul>
+                    <li>Always consult with your healthcare provider before making any changes to your medication.</li>
+                    <li>Do not disregard professional medical advice or delay seeking it.</li>
+                    <li>This tool is for informational purposes only.</li>
+                    <li>Results may not be complete or up-to-date.</li>
+                </ul>
+                <p>In case of emergency, contact your local emergency services immediately.</p>
+            </div>
+            <div class="modal-footer">
+                <button onclick="acceptDisclaimer()" class="primary-btn">I Understand</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Analyzing...</p>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 DrugAI Advisor. | <a href="#">Medical Disclaimer</a> | <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# OS Files
+.DS_Store
+Thumbs.db
+
+# IDE & Editor Configs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs & Temp
+*.log
+npm-debug.log*
+
+# Environment Variables (never commit keys here)
+.env
+.env.local
